@@ -1,0 +1,405 @@
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: #090b0e;
+  color: white;
+  font-family: Arial, sans-serif;
+}
+
+.garage {
+  min-height: 100vh;
+}
+
+.topbar {
+  height: 75px;
+  padding: 0 35px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: #11151b;
+  border-bottom: 1px solid #272c33;
+}
+
+.topbar h1 {
+  font-size: 22px;
+  letter-spacing: 2px;
+}
+
+.topbar h1 span {
+  color: #e52c35;
+}
+
+.status,
+.garage-label,
+.bottom-info {
+  color: #9299a3;
+  font-size: 11px;
+  letter-spacing: 2px;
+}
+
+.workspace {
+  display: grid;
+  grid-template-columns: 280px 1fr;
+  min-height: calc(100vh - 75px);
+}
+
+.sidebar {
+  padding: 30px 22px;
+  background: #11151b;
+  border-right: 1px solid #272c33;
+}
+
+.sidebar h2 {
+  font-size: 15px;
+  margin-bottom: 35px;
+}
+
+.sidebar p {
+  margin-top: 30px;
+  color: #9299a3;
+  font-size: 11px;
+  letter-spacing: 1px;
+}
+
+.colors {
+  display: grid;
+  grid-template-columns: repeat(3, 45px);
+  gap: 13px;
+}
+
+.colors button {
+  width: 38px;
+  height: 38px;
+  border: 2px solid #555;
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.colors button.selected {
+  outline: 2px solid white;
+  outline-offset: 3px;
+}
+
+.vehicle-info {
+  padding: 17px;
+  background: #1b2028;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.vehicle-info span {
+  color: #9299a3;
+  font-size: 10px;
+}
+
+.car-area {
+  position: relative;
+  min-height: 600px;
+  background: radial-gradient(ellipse at center, #303944, #090b0e 80%);
+}
+
+.car-view {
+  position: absolute;
+  inset: 45px 0 45px;
+}
+
+.car-view canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.garage-label {
+  position: absolute;
+  z-index: 2;
+  top: 25px;
+  left: 30px;
+}
+
+.bottom-info {
+  position: absolute;
+  z-index: 2;
+  bottom: 25px;
+  left: 30px;
+  right: 30px;
+  display: flex;
+  justify-content: space-between;
+}
+
+@media (max-width: 700px) {
+  .workspace {
+    grid-template-columns: 1fr;
+  }
+
+  .car-area {
+    min-height: 500px;
+  }
+
+  .sidebar {
+    border-right: none;
+  }
+}
+
+
+/* ACABAMENTO DA PINTURA */
+
+.finish-options {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 25px;
+}
+
+.finish-options button {
+  width: 100%;
+  padding: 13px 15px;
+  background: #1b2028;
+  border: 1px solid #353c46;
+  color: #c5cbd3;
+  cursor: pointer;
+  text-align: left;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  transition: all 0.2s ease;
+}
+
+.finish-options button:hover {
+  background: #292f39;
+  border-color: #e52c35;
+  color: white;
+}
+
+.finish-options button.active {
+  background: #492025;
+  border: 1px solid #e52c35;
+  color: white;
+  box-shadow: 0 0 12px rgba(229, 44, 53, 0.15);
+}
+
+.finish-options button:focus-visible {
+  outline: 2px solid #e52c35;
+  outline-offset: 3px;
+}
+
+
+/* TAMANHO DAS RODAS */
+
+.rim-options {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 25px;
+}
+
+.rim-options button {
+  padding: 12px;
+  background: #1b2028;
+  border: 1px solid #353c46;
+  color: #c5cbd3;
+  border-radius: 6px;
+  cursor: pointer;
+  text-align: left;
+  transition: 0.2s;
+}
+
+.rim-options button:hover {
+  border-color: #e52c35;
+  color: white;
+}
+
+.rim-options button.active {
+  background: #492025;
+  border-color: #e52c35;
+  color: white;
+}
+
+
+/* ==================================
+   CONTAS - LOGIN E CADASTRO
+================================== */
+
+.auth-screen {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 25px;
+  background:
+    radial-gradient(ellipse at center, #252e39, #090b0e 75%);
+}
+
+.auth-card {
+  width: 100%;
+  max-width: 420px;
+  padding: 38px;
+  background: #11151b;
+  border: 1px solid #303741;
+  border-radius: 12px;
+  box-shadow: 0 20px 70px rgba(0, 0, 0, 0.45);
+}
+
+.auth-card h1 {
+  margin: 0;
+  text-align: center;
+  font-size: 27px;
+  letter-spacing: 3px;
+}
+
+.auth-card h1 span {
+  color: #e52c35;
+}
+
+.auth-subtitle {
+  margin: 9px 0 35px;
+  text-align: center;
+  color: #9299a3;
+  font-size: 10px;
+  letter-spacing: 3px;
+}
+
+.auth-card h2 {
+  margin-bottom: 25px;
+  font-size: 16px;
+  letter-spacing: 1px;
+}
+
+.auth-card label {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  margin-bottom: 19px;
+  color: #c5cbd3;
+  font-size: 12px;
+}
+
+.auth-card input {
+  width: 100%;
+  padding: 14px;
+  background: #090b0e;
+  border: 1px solid #353c46;
+  border-radius: 6px;
+  color: white;
+  outline: none;
+  font-size: 14px;
+}
+
+.auth-card input:focus {
+  border-color: #e52c35;
+}
+
+.auth-submit {
+  width: 100%;
+  padding: 15px;
+  margin-top: 10px;
+  background: #e52c35;
+  border: none;
+  border-radius: 6px;
+  color: white;
+  font-weight: bold;
+  letter-spacing: 1px;
+  cursor: pointer;
+}
+
+.auth-submit:hover {
+  background: #c91e28;
+}
+
+.auth-submit:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.auth-message {
+  padding: 12px;
+  background: #252b34;
+  border-radius: 6px;
+  color: #f1c36d;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.auth-switch {
+  margin-top: 25px;
+  text-align: center;
+  color: #9299a3;
+  font-size: 12px;
+}
+
+.auth-switch button {
+  padding: 0;
+  background: none;
+  border: none;
+  color: #e52c35;
+  cursor: pointer;
+  font-weight: bold;
+}
+
+/* ==================================
+   PERFIL E SAIR
+================================== */
+
+.account-area {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+
+.account-info {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  text-align: right;
+}
+
+.account-info strong {
+  font-size: 13px;
+}
+
+.account-info span {
+  color: #e52c35;
+  font-size: 9px;
+  letter-spacing: 1px;
+}
+
+.logout-button {
+  padding: 10px 16px;
+  background: #1b2028;
+  border: 1px solid #353c46;
+  border-radius: 5px;
+  color: white;
+  cursor: pointer;
+}
+
+.logout-button:hover {
+  border-color: #e52c35;
+  background: #492025;
+}
+
+@media (max-width: 500px) {
+  .auth-card {
+    padding: 25px;
+  }
+
+  .topbar {
+    padding: 0 15px;
+  }
+
+  .account-area {
+    gap: 10px;
+  }
+
+  .account-info strong {
+    font-size: 11px;
+  }
+
+  .logout-button {
+    padding: 8px 10px;
+    font-size: 11px;
+  }
+}
