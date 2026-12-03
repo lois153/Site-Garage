@@ -847,3 +847,256 @@ body {
   border-color: #e52c35;
   background: #382027;
 }
+
+
+/* =====================================
+   NOVO VISUAL - CAR TUNING SIMULATOR
+===================================== */
+
+:root {
+  --accent: #e52c35;
+  --accent-soft: rgba(229, 44, 53, 0.14);
+  --panel: #11151b;
+  --panel-light: #1a2029;
+  --border: #2b323c;
+  --muted: #9299a3;
+}
+
+/* Estrutura principal */
+
+.garage {
+  width: 100%;
+  min-height: 100vh;
+  background: #090b0e;
+}
+
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  min-height: 76px;
+  padding: 0 4%;
+  background: rgba(13, 16, 21, 0.96);
+  backdrop-filter: blur(15px);
+  border-bottom: 1px solid var(--border);
+}
+
+.topbar h1 {
+  font-size: 23px;
+  font-weight: 800;
+  letter-spacing: 3px;
+}
+
+/* Área da garagem */
+
+.workspace {
+  grid-template-columns: 290px minmax(0, 1fr);
+  min-height: calc(100vh - 76px);
+  align-items: stretch;
+}
+
+/* Painel lateral */
+
+.sidebar {
+  position: relative;
+  padding: 27px 20px;
+  background: linear-gradient(180deg, #141920, #0e1217);
+  border-right: 1px solid var(--border);
+  overflow-y: auto;
+  max-height: calc(100vh - 76px);
+  scrollbar-width: thin;
+  scrollbar-color: #424b57 transparent;
+}
+
+.sidebar h2 {
+  margin: 0 0 28px;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 2px;
+}
+
+.sidebar p {
+  margin-top: 24px;
+  margin-bottom: 12px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+}
+
+/* Cores */
+
+.colors {
+  gap: 15px;
+}
+
+.colors button {
+  width: 39px;
+  height: 39px;
+  border: 2px solid #626a75;
+  transition: 0.2s ease;
+}
+
+.colors button:hover {
+  transform: scale(1.12);
+  border-color: white;
+}
+
+/* Botões */
+
+.finish-options button,
+.rim-options button {
+  min-height: 44px;
+  border-radius: 7px;
+  transition: 0.2s ease;
+}
+
+.finish-options button.active,
+.rim-options button.active {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  box-shadow: inset 3px 0 var(--accent);
+}
+
+/* Área 3D */
+
+.car-area {
+  position: relative;
+  min-width: 0;
+  min-height: 650px;
+  height: calc(100vh - 76px);
+  overflow: hidden;
+  background:
+    radial-gradient(
+      ellipse at 50% 48%,
+      #35404c 0%,
+      #202832 35%,
+      #11171e 72%,
+      #090b0e 100%
+    );
+}
+
+.car-area::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  pointer-events: none;
+  left: 10%;
+  right: 10%;
+  bottom: 12%;
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(255,255,255,0.16),
+    transparent
+  );
+}
+
+.car-view {
+  position: absolute;
+  inset: 45px 0 65px;
+  z-index: 2;
+}
+
+.car-view canvas {
+  display: block;
+  width: 100% !important;
+  height: 100% !important;
+  outline: none;
+}
+
+/* Identificação da garagem */
+
+.garage-label {
+  top: 22px;
+  left: 28px;
+  z-index: 3;
+  color: #aab3bf;
+  font-size: 10px;
+  letter-spacing: 2.5px;
+}
+
+.bottom-info {
+  bottom: 20px;
+  z-index: 3;
+  color: #aab3bf;
+}
+
+/* Informações do veículo */
+
+.vehicle-info {
+  position: relative;
+  z-index: 4;
+  padding: 16px 20px;
+  background: rgba(13, 17, 23, 0.92);
+  border: 1px solid var(--border);
+  border-radius: 9px;
+}
+
+/* Salvar veículos */
+
+.save-car-section,
+.saved-car-card {
+  background: #171d25;
+  border-color: var(--border);
+  border-radius: 8px;
+}
+
+.save-car-button {
+  border-radius: 7px;
+  transition: 0.2s ease;
+}
+
+.save-car-button:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 5px 20px rgba(229,44,53,0.2);
+}
+
+/* Navegação */
+
+.main-nav button {
+  border-radius: 7px;
+  transition: 0.2s ease;
+}
+
+.main-nav button.active {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+}
+
+/* Responsividade */
+
+@media (max-width: 900px) {
+  .workspace {
+    grid-template-columns: 250px minmax(0, 1fr);
+  }
+
+  .car-area {
+    min-height: 580px;
+  }
+}
+
+@media (max-width: 700px) {
+  .workspace {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .sidebar {
+    max-height: none;
+    overflow: visible;
+    border-right: none;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .car-area {
+    width: 100%;
+    height: 65vh;
+    min-height: 430px;
+  }
+
+  .car-view {
+    inset: 35px 0 45px;
+  }
+}
+
