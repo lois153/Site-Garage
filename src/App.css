@@ -15,16 +15,18 @@ body {
 }
 
 .topbar {
-  height: 75px;
+  min-height: 75px;
   padding: 0 35px;
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 20px;
   background: #11151b;
   border-bottom: 1px solid #272c33;
 }
 
 .topbar h1 {
+  flex-shrink: 0;
   font-size: 22px;
   letter-spacing: 2px;
 }
@@ -40,6 +42,35 @@ body {
   font-size: 11px;
   letter-spacing: 2px;
 }
+
+/* NAVEGAÇÃO */
+
+.main-nav {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.main-nav button {
+  padding: 12px 16px;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  color: #9299a3;
+  cursor: pointer;
+  font-size: 11px;
+  font-weight: bold;
+  letter-spacing: 1px;
+}
+
+.main-nav button:hover,
+.main-nav button.active {
+  color: white;
+  border-color: #e52c35;
+  background: #492025;
+}
+
+/* GARAGEM */
 
 .workspace {
   display: grid;
@@ -131,21 +162,6 @@ body {
   justify-content: space-between;
 }
 
-@media (max-width: 700px) {
-  .workspace {
-    grid-template-columns: 1fr;
-  }
-
-  .car-area {
-    min-height: 500px;
-  }
-
-  .sidebar {
-    border-right: none;
-  }
-}
-
-
 /* ACABAMENTO DA PINTURA */
 
 .finish-options {
@@ -187,7 +203,6 @@ body {
   outline-offset: 3px;
 }
 
-
 /* TAMANHO DAS RODAS */
 
 .rim-options {
@@ -219,10 +234,35 @@ body {
   color: white;
 }
 
+/* CONTROLES DE PERSONALIZAÇÃO */
 
-/* ==================================
-   CONTAS - LOGIN E CADASTRO
-================================== */
+.tuning-control {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.control-label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px;
+  color: #9299a3;
+  font-size: 10px;
+}
+
+.control-label strong {
+  color: white;
+  font-size: 12px;
+}
+
+.tuning-control input[type="range"] {
+  width: 100%;
+  accent-color: #e52c35;
+  cursor: pointer;
+}
+
+/* LOGIN E CADASTRO */
 
 .auth-screen {
   min-height: 100vh;
@@ -340,9 +380,7 @@ body {
   font-weight: bold;
 }
 
-/* ==================================
-   PERFIL E SAIR
-================================== */
+/* PERFIL E SAIR */
 
 .account-area {
   display: flex;
@@ -381,13 +419,248 @@ body {
   background: #492025;
 }
 
+/* COMUNIDADE */
+
+.community-page {
+  min-height: calc(100vh - 75px);
+  padding: 40px;
+  background: radial-gradient(ellipse at top, #202832, #090b0e 75%);
+}
+
+.community-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  margin-bottom: 30px;
+}
+
+.community-label {
+  color: #e52c35;
+  font-size: 10px;
+  letter-spacing: 2px;
+}
+
+.community-header h2 {
+  margin: 10px 0;
+  font-size: 28px;
+}
+
+.community-header p {
+  color: #9299a3;
+  font-size: 13px;
+}
+
+.online-indicator {
+  color: #aab2bd;
+  font-size: 10px;
+  letter-spacing: 1px;
+}
+
+.online-indicator i {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 8px;
+  background: #36c979;
+  border-radius: 50%;
+}
+
+.chat-panel {
+  max-width: 950px;
+  height: 650px;
+  display: flex;
+  flex-direction: column;
+  background: #11151b;
+  border: 1px solid #303741;
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.chat-title {
+  padding: 20px;
+  border-bottom: 1px solid #303741;
+}
+
+.chat-title strong,
+.chat-title span {
+  display: block;
+}
+
+.chat-title strong {
+  font-size: 15px;
+}
+
+.chat-title span {
+  margin-top: 6px;
+  color: #9299a3;
+  font-size: 11px;
+}
+
+.chat-messages {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+}
+
+.chat-message {
+  max-width: 75%;
+  padding: 13px 16px;
+  background: #202630;
+  border: 1px solid #303741;
+  border-radius: 8px;
+  align-self: flex-start;
+}
+
+.chat-message.my-message {
+  align-self: flex-end;
+  background: #492025;
+  border-color: #743039;
+}
+
+.chat-message-info {
+  display: flex;
+  gap: 15px;
+  align-items: center;
+}
+
+.chat-message-info strong {
+  color: #f06a70;
+  font-size: 12px;
+}
+
+.chat-message-info span {
+  color: #9299a3;
+  font-size: 10px;
+}
+
+.chat-message p {
+  margin: 9px 0 0;
+  font-size: 13px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.chat-empty {
+  margin: auto;
+  color: #9299a3;
+  font-size: 13px;
+  text-align: center;
+}
+
+.chat-error {
+  padding: 0 20px;
+  color: #ff7777;
+  font-size: 12px;
+}
+
+.chat-form {
+  display: flex;
+  gap: 10px;
+  padding: 18px;
+  border-top: 1px solid #303741;
+}
+
+.chat-form input {
+  flex: 1;
+  min-width: 0;
+  padding: 14px;
+  background: #090b0e;
+  border: 1px solid #353c46;
+  border-radius: 6px;
+  color: white;
+  outline: none;
+}
+
+.chat-form input:focus {
+  border-color: #e52c35;
+}
+
+.chat-form button {
+  padding: 0 22px;
+  background: #e52c35;
+  border: none;
+  border-radius: 6px;
+  color: white;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.chat-form button:hover:not(:disabled) {
+  background: #c91e28;
+}
+
+.chat-form button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.chat-counter {
+  padding: 0 20px 12px;
+  color: #9299a3;
+  font-size: 10px;
+  text-align: right;
+}
+
+/* RESPONSIVIDADE */
+
+@media (max-width: 700px) {
+  .workspace {
+    grid-template-columns: 1fr;
+  }
+
+  .car-area {
+    min-height: 500px;
+  }
+
+  .sidebar {
+    border-right: none;
+  }
+
+  .community-page {
+    padding: 20px 12px;
+  }
+
+  .community-header {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .chat-panel {
+    height: 600px;
+  }
+
+  .chat-message {
+    max-width: 90%;
+  }
+
+  .main-nav {
+    gap: 2px;
+  }
+
+  .main-nav button {
+    padding: 9px 7px;
+    font-size: 9px;
+  }
+}
+
 @media (max-width: 500px) {
   .auth-card {
     padding: 25px;
   }
 
   .topbar {
-    padding: 0 15px;
+    padding: 12px 15px;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .topbar h1 {
+    font-size: 18px;
   }
 
   .account-area {
@@ -402,4 +675,175 @@ body {
     padding: 8px 10px;
     font-size: 11px;
   }
+
+  .chat-form {
+    padding: 12px;
+  }
+
+  .chat-form button {
+    padding: 0 12px;
+    font-size: 10px;
+  }
+}
+
+
+/* SALVAR CARRO */
+
+.save-car-section {
+  margin-top: 30px;
+  padding: 16px;
+  background: #1b2028;
+  border: 1px solid #353c46;
+  border-radius: 8px;
+}
+
+.save-car-section > p,
+.saved-cars-heading > p {
+  margin: 0 0 13px;
+  color: #9299a3;
+  font-size: 11px;
+  letter-spacing: 1px;
+}
+
+.car-name-input {
+  width: 100%;
+  padding: 12px;
+  background: #090b0e;
+  border: 1px solid #353c46;
+  border-radius: 5px;
+  color: white;
+  outline: none;
+}
+
+.car-name-input:focus {
+  border-color: #e52c35;
+}
+
+.save-car-button {
+  width: 100%;
+  margin-top: 12px;
+  padding: 13px;
+  background: #e52c35;
+  border: none;
+  border-radius: 5px;
+  color: white;
+  font-size: 11px;
+  font-weight: bold;
+  letter-spacing: 1px;
+  cursor: pointer;
+}
+
+.save-car-button:hover:not(:disabled) {
+  background: #c91e28;
+}
+
+.save-car-button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.car-feedback {
+  margin-top: 12px;
+  color: #a9dcae;
+  font-size: 11px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+/* LISTA DE CARROS SALVOS */
+
+.saved-cars-section {
+  margin-top: 30px;
+}
+
+.saved-cars-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14px;
+}
+
+.saved-cars-heading > p {
+  margin: 0;
+}
+
+.saved-cars-heading > span {
+  padding: 4px 9px;
+  background: #492025;
+  border-radius: 20px;
+  color: white;
+  font-size: 11px;
+}
+
+.saved-cars-empty,
+.saved-cars-error {
+  color: #9299a3;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.saved-cars-error {
+  color: #ff7777;
+  overflow-wrap: anywhere;
+}
+
+.saved-car-card {
+  margin-bottom: 10px;
+  padding: 13px;
+  background: #1b2028;
+  border: 1px solid #353c46;
+  border-radius: 7px;
+}
+
+.saved-car-info {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  overflow-wrap: anywhere;
+}
+
+.saved-car-info strong {
+  color: white;
+  font-size: 12px;
+}
+
+.saved-car-info span {
+  color: #9299a3;
+  font-size: 10px;
+}
+
+.saved-car-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.saved-car-actions button {
+  flex: 1;
+  padding: 9px 5px;
+  border-radius: 4px;
+  font-size: 9px;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.load-car-button {
+  background: #492025;
+  border: 1px solid #e52c35;
+  color: white;
+}
+
+.load-car-button:hover {
+  background: #653039;
+}
+
+.delete-car-button {
+  background: #202630;
+  border: 1px solid #454d58;
+  color: #ff8585;
+}
+
+.delete-car-button:hover {
+  border-color: #e52c35;
+  background: #382027;
 }

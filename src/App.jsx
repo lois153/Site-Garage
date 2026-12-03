@@ -1,8 +1,17 @@
 
 import { useEffect, useState } from 'react'
 import Car3D from './components/Car3D'
+import CommunityChat from './components/CommunityChat'
 import { supabase } from './lib/supabase'
 import './App.css'
+
+const CONFIGURACAO_INICIAL = {
+  cor: '#d71920',
+  acabamento: 'brilhante',
+  tamanhoAro: 1,
+  perfilPneu: 1,
+  rebaixamento: 0
+}
 
 function App() {
   const [session, setSession] = useState(null)
@@ -16,11 +25,20 @@ function App() {
   const [mensagem, setMensagem] = useState('')
   const [enviando, setEnviando] = useState(false)
 
-  const [cor, setCor] = useState('#d71920')
-  const [acabamento, setAcabamento] = useState('brilhante')
-  const [tamanhoAro, setTamanhoAro] = useState(1)
-  const [perfilPneu, setPerfilPneu] = useState(1)
-  const [rebaixamento, setRebaixamento] = useState(0)
+  const [pagina, setPagina] = useState('garagem')
+
+  const [cor, setCor] = useState(CONFIGURACAO_INICIAL.cor)
+  const [acabamento, setAcabamento] = useState(CONFIGURACAO_INICIAL.acabamento)
+  const [tamanhoAro, setTamanhoAro] = useState(CONFIGURACAO_INICIAL.tamanhoAro)
+  const [perfilPneu, setPerfilPneu] = useState(CONFIGURACAO_INICIAL.perfilPneu)
+  const [rebaixamento, setRebaixamento] = useState(CONFIGURACAO_INICIAL.rebaixamento)
+
+  const [nomeCarro, setNomeCarro] = useState('')
+  const [carrosSalvos, setCarrosSalvos] = useState([])
+  const [salvandoCarro, setSalvandoCarro] = useState(false)
+  const [carregandoCarros, setCarregandoCarros] = useState(false)
+  const [mensagemCarro, setMensagemCarro] = useState('')
+  const [erroCarros, setErroCarros] = useState('')
 
   useEffect(() => {
     let ativo = true
@@ -32,22 +50,25 @@ function App() {
         .eq('id', userId)
         .single()
 
-      if (ativo) {
-        if (error) {
-          console.error('Erro ao carregar perfil:', error)
-          setProfile(null)
-        } else {
-          setProfile(data)
-        }
-        setCarregando(false)
-      }
-    }
-
-    supabase.auth.getSession().then(({ data, error }) => {
       if (!ativo) return
 
       if (error) {
-        console.error(error)
+        console.error('Erro ao carregar perfil:', error)
+        setProfile(null)
+      } else {
+        setProfile(data)
+      }
+
+      setCarregando(false)
+    }
+
+    async function iniciar() {
+      const { data, error } = await supabase.auth.getSession()
+
+      if (!ativo) return
+
+      if (error) {
+        console.error('Erro ao verificar sessão:', error)
         setCarregando(false)
         return
       }
@@ -55,11 +76,13 @@ function App() {
       setSession(data.session)
 
       if (data.session) {
-        carregarPerfil(data.session.user.id)
+        await carregarPerfil(data.session.user.id)
       } else {
         setCarregando(false)
       }
-    })
+    }
+
+    iniciar()
 
     const {
       data: { subscription }
@@ -70,11 +93,16 @@ function App() {
 
       if (novaSession) {
         setCarregando(true)
+
         setTimeout(() => {
-          if (ativo) carregarPerfil(novaSession.user.id)
+          if (ativo) {
+            carregarPerfil(novaSession.user.id)
+          }
         }, 0)
       } else {
         setProfile(null)
+        setPagina('garagem')
+        setCarrosSalvos([])
         setCarregando(false)
       }
     })
@@ -84,6 +112,123 @@ function App() {
       subscription.unsubscribe()
     }
   }, [])
+
+  // CARREGAR CARROS SALVOS DA CONTA
+  useEffect(() => {
+    if (!session?.user?.id) {
+      setCarrosSalvos([])
+      return
+    }
+
+    carregarCarros(session.user.id)
+  }, [session?.user?.id])
+
+  async function carregarCarros(userId) {
+    setCarregandoCarros(true)
+    setErroCarros('')
+
+    const { data, error } = await supabase
+      .from('saved_cars')
+      .select('id, car_name, model, configuration, created_at')
+      .eq('user_id', userId)
+      .order('created_at', { ascending: false })
+
+    if (error) {
+      console.error('Erro ao carregar carros:', error)
+      setErroCarros(`Não foi possível carregar os carros: ${error.message}`)
+    } else {
+      setCarrosSalvos(data || [])
+    }
+
+    setCarregandoCarros(false)
+  }
+
+  // SALVAR UM NOVO CARRO
+  async function salvarCarro() {
+    const nome = nomeCarro.trim()
+
+    if (!nome) {
+      setMensagemCarro('Digite um nome para o seu carro.')
+      return
+    }
+
+    if (!session?.user?.id) {
+      setMensagemCarro('Você precisa estar conectado para salvar.')
+      return
+    }
+
+    setSalvandoCarro(true)
+    setMensagemCarro('')
+    setErroCarros('')
+
+    const configuracao = {
+      cor,
+      acabamento,
+      tamanhoAro,
+      perfilPneu,
+      rebaixamento
+    }
+
+    const { data, error } = await supabase
+      .from('saved_cars')
+      .insert({
+        user_id: session.user.id,
+        car_name: nome,
+        model: 'Fiat Uno Mille Smart 2001',
+        configuration: configuracao
+      })
+      .select('id, car_name, model, configuration, created_at')
+      .single()
+
+    if (error) {
+      console.error('Erro ao salvar carro:', error)
+      setMensagemCarro(`Erro ao salvar: ${error.message}`)
+    } else {
+      setCarrosSalvos(lista => [data, ...lista])
+      setNomeCarro('')
+      setMensagemCarro(`Carro "${nome}" salvo com sucesso!`)
+    }
+
+    setSalvandoCarro(false)
+  }
+
+  // CARREGAR A CONFIGURAÇÃO DE UM CARRO
+  function carregarConfiguracao(carro) {
+    const config = carro.configuration || {}
+
+    setCor(config.cor || CONFIGURACAO_INICIAL.cor)
+    setAcabamento(config.acabamento || CONFIGURACAO_INICIAL.acabamento)
+    setTamanhoAro(config.tamanhoAro ?? CONFIGURACAO_INICIAL.tamanhoAro)
+    setPerfilPneu(config.perfilPneu ?? CONFIGURACAO_INICIAL.perfilPneu)
+    setRebaixamento(config.rebaixamento ?? CONFIGURACAO_INICIAL.rebaixamento)
+
+    setMensagemCarro(`"${carro.car_name}" carregado na garagem.`)
+    setPagina('garagem')
+  }
+
+  // EXCLUIR UM CARRO SALVO
+  async function excluirCarro(carro) {
+    const confirmar = window.confirm(
+      `Deseja realmente excluir "${carro.car_name}"?`
+    )
+
+    if (!confirmar) return
+
+    const { error } = await supabase
+      .from('saved_cars')
+      .delete()
+      .eq('id', carro.id)
+      .eq('user_id', session.user.id)
+
+    if (error) {
+      console.error('Erro ao excluir carro:', error)
+      setErroCarros(`Não foi possível excluir: ${error.message}`)
+      return
+    }
+
+    setCarrosSalvos(lista => lista.filter(item => item.id !== carro.id))
+    setMensagemCarro(`"${carro.car_name}" foi excluído.`)
+  }
 
   async function entrar(event) {
     event.preventDefault()
@@ -96,6 +241,7 @@ function App() {
     })
 
     if (error) {
+      console.error('Erro no login:', error)
       setMensagem('E-mail ou senha incorretos.')
     }
 
@@ -143,10 +289,18 @@ function App() {
   }
 
   async function sair() {
-    await supabase.auth.signOut()
+    const { error } = await supabase.auth.signOut()
+
+    if (error) {
+      console.error('Erro ao sair:', error)
+      return
+    }
+
     setEmail('')
     setSenha('')
     setMensagem('')
+    setProfile(null)
+    setPagina('garagem')
   }
 
   const cores = [
@@ -287,6 +441,22 @@ function App() {
           CAR<span>TUNING</span>
         </h1>
 
+        <nav className="main-nav">
+          <button
+            className={pagina === 'garagem' ? 'active' : ''}
+            onClick={() => setPagina('garagem')}
+          >
+            GARAGEM
+          </button>
+
+          <button
+            className={pagina === 'comunidade' ? 'active' : ''}
+            onClick={() => setPagina('comunidade')}
+          >
+            COMUNIDADE
+          </button>
+        </nav>
+
         <div className="account-area">
           <div className="account-info">
             <strong>{profile.username}</strong>
@@ -303,141 +473,224 @@ function App() {
         </div>
       </header>
 
-      <section className="workspace">
-        <aside className="sidebar">
-          <h2>PERSONALIZAÇÃO</h2>
+      {pagina === 'comunidade' ? (
+        <CommunityChat
+          userId={session.user.id}
+          username={profile.username}
+        />
+      ) : (
+        <section className="workspace">
+          <aside className="sidebar">
+            <h2>PERSONALIZAÇÃO</h2>
 
-          <p>PINTURA DO VEÍCULO</p>
+            <p>PINTURA DO VEÍCULO</p>
 
-          <div className="colors">
-            {cores.map(c => (
+            <div className="colors">
+              {cores.map(c => (
+                <button
+                  key={c}
+                  className={cor === c ? 'selected' : ''}
+                  style={{ background: c }}
+                  onClick={() => setCor(c)}
+                  aria-label={`Selecionar cor ${c}`}
+                />
+              ))}
+            </div>
+
+            <p>ACABAMENTO DA PINTURA</p>
+
+            <div className="finish-options">
               <button
-                key={c}
-                className={cor === c ? 'selected' : ''}
-                style={{ background: c }}
-                onClick={() => setCor(c)}
-                aria-label={`Selecionar cor ${c}`}
-              />
-            ))}
-          </div>
-
-          <p>ACABAMENTO DA PINTURA</p>
-
-          <div className="finish-options">
-            <button
-              className={acabamento === 'brilhante' ? 'active' : ''}
-              onClick={() => setAcabamento('brilhante')}
-            >
-              Brilhante
-            </button>
-
-            <button
-              className={acabamento === 'fosco' ? 'active' : ''}
-              onClick={() => setAcabamento('fosco')}
-            >
-              Fosco
-            </button>
-
-            <button
-              className={acabamento === 'metalico' ? 'active' : ''}
-              onClick={() => setAcabamento('metalico')}
-            >
-              Metálico
-            </button>
-          </div>
-
-          <p>TAMANHO DO ARO</p>
-
-          <div className="rim-options">
-            {aros.map(aro => (
-              <button
-                key={aro.valor}
-                className={tamanhoAro === aro.valor ? 'active' : ''}
-                onClick={() => setTamanhoAro(aro.valor)}
+                className={acabamento === 'brilhante' ? 'active' : ''}
+                onClick={() => setAcabamento('brilhante')}
               >
-                {aro.nome}
+                Brilhante
               </button>
-            ))}
-          </div>
 
-          <p>PERFIL DO PNEU</p>
+              <button
+                className={acabamento === 'fosco' ? 'active' : ''}
+                onClick={() => setAcabamento('fosco')}
+              >
+                Fosco
+              </button>
 
-          <div className="tuning-control">
-            <div className="control-label">
-              <span>Baixo</span>
-              <strong>{Math.round(perfilPneu * 100)}%</strong>
-              <span>Alto</span>
+              <button
+                className={acabamento === 'metalico' ? 'active' : ''}
+                onClick={() => setAcabamento('metalico')}
+              >
+                Metálico
+              </button>
             </div>
 
-            <input
-              type="range"
-              min="0.65"
-              max="1.5"
-              step="0.05"
-              value={perfilPneu}
-              onChange={e => setPerfilPneu(Number(e.target.value))}
-            />
-          </div>
+            <p>TAMANHO DO ARO</p>
 
-          <p>ALTURA DA SUSPENSÃO</p>
-
-          <div className="tuning-control">
-            <div className="control-label">
-              <span>Original</span>
-              <strong>
-                {rebaixamento === 0
-                  ? 'Original'
-                  : `${Math.round(rebaixamento * 100)}%`}
-              </strong>
-              <span>Rebaixado</span>
+            <div className="rim-options">
+              {aros.map(aro => (
+                <button
+                  key={aro.valor}
+                  className={tamanhoAro === aro.valor ? 'active' : ''}
+                  onClick={() => setTamanhoAro(aro.valor)}
+                >
+                  {aro.nome}
+                </button>
+              ))}
             </div>
 
-            <input
-              type="range"
-              min="0"
-              max="0.20"
-              step="0.005"
-              value={rebaixamento}
-              onChange={e => setRebaixamento(Number(e.target.value))}
-            />
-          </div>
+            <p>PERFIL DO PNEU</p>
 
-          <p>VEÍCULO</p>
+            <div className="tuning-control">
+              <div className="control-label">
+                <span>Baixo</span>
+                <strong>{Math.round(perfilPneu * 100)}%</strong>
+                <span>Alto</span>
+              </div>
 
-          <div className="vehicle-info">
-            <strong>FIAT UNO MILLE SMART</strong>
-            <span>MODELO 3D 2001</span>
-          </div>
+              <input
+                type="range"
+                min="0.65"
+                max="1.5"
+                step="0.05"
+                value={perfilPneu}
+                onChange={e => setPerfilPneu(Number(e.target.value))}
+              />
+            </div>
 
-          <p>CONTROLES</p>
+            <p>ALTURA DA SUSPENSÃO</p>
 
-          <div className="vehicle-info">
-            <span>ARRASTE O MOUSE PARA GIRAR</span>
-            <span>SCROLL PARA APROXIMAR</span>
-          </div>
-        </aside>
+            <div className="tuning-control">
+              <div className="control-label">
+                <span>Original</span>
+                <strong>
+                  {rebaixamento === 0
+                    ? 'Original'
+                    : `${Math.round(rebaixamento * 100)}%`}
+                </strong>
+                <span>Rebaixado</span>
+              </div>
 
-        <section className="car-area">
-          <div className="garage-label">
-            01 / MINHA GARAGEM
-          </div>
+              <input
+                type="range"
+                min="0"
+                max="0.20"
+                step="0.005"
+                value={rebaixamento}
+                onChange={e => setRebaixamento(Number(e.target.value))}
+              />
+            </div>
 
-          <div className="car-view">
-            <Car3D
-              color={cor}
-              acabamento={acabamento}
-              tamanhoAro={tamanhoAro}
-              perfilPneu={perfilPneu}
-              rebaixamento={rebaixamento}
-            />
-          </div>
+            <p>VEÍCULO</p>
 
-          <div className="bottom-info">
-            <span>CAR TUNING SIMULATOR</span>
-            <span>BUILD 0.6</span>
-          </div>
+            <div className="vehicle-info">
+              <strong>FIAT UNO MILLE SMART</strong>
+              <span>MODELO 3D 2001</span>
+            </div>
+
+            {/* SALVAR CARRO */}
+            <div className="save-car-section">
+              <p>SALVAR PERSONALIZAÇÃO</p>
+
+              <input
+                className="car-name-input"
+                type="text"
+                value={nomeCarro}
+                onChange={e => setNomeCarro(e.target.value)}
+                placeholder="Nome do carro..."
+                maxLength={40}
+              />
+
+              <button
+                className="save-car-button"
+                onClick={salvarCarro}
+                disabled={salvandoCarro}
+              >
+                {salvandoCarro ? 'SALVANDO...' : 'SALVAR CARRO'}
+              </button>
+
+              {mensagemCarro && (
+                <div className="car-feedback" role="status">
+                  {mensagemCarro}
+                </div>
+              )}
+            </div>
+
+            {/* LISTA DE CARROS SALVOS */}
+            <div className="saved-cars-section">
+              <div className="saved-cars-heading">
+                <p>MINHA GARAGEM</p>
+                <span>{carrosSalvos.length}</span>
+              </div>
+
+              {carregandoCarros && (
+                <p className="saved-cars-empty">Carregando carros...</p>
+              )}
+
+              {erroCarros && (
+                <p className="saved-cars-error">{erroCarros}</p>
+              )}
+
+              {!carregandoCarros && !erroCarros && carrosSalvos.length === 0 && (
+                <p className="saved-cars-empty">
+                  Você ainda não salvou nenhum carro.
+                </p>
+              )}
+
+              {carrosSalvos.map(carro => (
+                <div className="saved-car-card" key={carro.id}>
+                  <div className="saved-car-info">
+                    <strong>{carro.car_name}</strong>
+                    <span>{carro.model}</span>
+                  </div>
+
+                  <div className="saved-car-actions">
+                    <button
+                      className="load-car-button"
+                      onClick={() => carregarConfiguracao(carro)}
+                    >
+                      CARREGAR
+                    </button>
+
+                    <button
+                      className="delete-car-button"
+                      onClick={() => excluirCarro(carro)}
+                      aria-label={`Excluir ${carro.car_name}`}
+                    >
+                      EXCLUIR
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <p>CONTROLES</p>
+
+            <div className="vehicle-info">
+              <span>ARRASTE O MOUSE PARA GIRAR</span>
+              <span>SCROLL PARA APROXIMAR</span>
+            </div>
+          </aside>
+
+          <section className="car-area">
+            <div className="garage-label">
+              01 / MINHA GARAGEM
+            </div>
+
+            <div className="car-view">
+              <Car3D
+                color={cor}
+                acabamento={acabamento}
+                tamanhoAro={tamanhoAro}
+                perfilPneu={perfilPneu}
+                rebaixamento={rebaixamento}
+              />
+            </div>
+
+            <div className="bottom-info">
+              <span>CAR TUNING SIMULATOR</span>
+              <span>BUILD 0.8</span>
+            </div>
+          </section>
         </section>
-      </section>
+      )}
     </main>
   )
 }
