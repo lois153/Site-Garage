@@ -13,6 +13,19 @@ const CONFIGURACAO_INICIAL = {
   rebaixamento: 0
 }
 
+const VEICULOS = [
+  {
+    id: 'uno',
+    nome: 'FIAT UNO MILLE SMART',
+    ano: '2001'
+  },
+  {
+    id: 'saveiro',
+    nome: 'VOLKSWAGEN SAVEIRO ROBUST',
+    ano: '2022'
+  }
+]
+
 function App() {
   const [session, setSession] = useState(null)
   const [profile, setProfile] = useState(null)
@@ -27,6 +40,13 @@ function App() {
 
   const [pagina, setPagina] = useState('garagem')
 
+  const [veiculoSelecionado, setVeiculoSelecionado] = useState('uno')
+
+  const [configuracoesPorVeiculo, setConfiguracoesPorVeiculo] = useState({
+    uno: { ...CONFIGURACAO_INICIAL },
+    saveiro: { ...CONFIGURACAO_INICIAL }
+  })
+
   const [cor, setCor] = useState(CONFIGURACAO_INICIAL.cor)
   const [acabamento, setAcabamento] = useState(CONFIGURACAO_INICIAL.acabamento)
   const [tamanhoAro, setTamanhoAro] = useState(CONFIGURACAO_INICIAL.tamanhoAro)
@@ -39,6 +59,44 @@ function App() {
   const [carregandoCarros, setCarregandoCarros] = useState(false)
   const [mensagemCarro, setMensagemCarro] = useState('')
   const [erroCarros, setErroCarros] = useState('')
+
+  function obterConfiguracaoAtual() {
+    return {
+      cor,
+      acabamento,
+      tamanhoAro,
+      perfilPneu,
+      rebaixamento
+    }
+  }
+
+  function atualizarConfiguracaoVeiculo(id, configuracao) {
+    setConfiguracoesPorVeiculo(lista => ({
+      ...lista,
+      [id]: { ...configuracao }
+    }))
+  }
+
+  function trocarVeiculo(id) {
+    if (id === veiculoSelecionado) return
+
+    atualizarConfiguracaoVeiculo(
+      veiculoSelecionado,
+      obterConfiguracaoAtual()
+    )
+
+    const config =
+      configuracoesPorVeiculo[id] || CONFIGURACAO_INICIAL
+
+    setVeiculoSelecionado(id)
+    setCor(config.cor)
+    setAcabamento(config.acabamento)
+    setTamanhoAro(config.tamanhoAro)
+    setPerfilPneu(config.perfilPneu)
+    setRebaixamento(config.rebaixamento)
+
+    setMensagemCarro('')
+  }
 
   useEffect(() => {
     let ativo = true
@@ -113,7 +171,6 @@ function App() {
     }
   }, [])
 
-  // CARREGAR CARROS SALVOS DA CONTA
   useEffect(() => {
     if (!session?.user?.id) {
       setCarrosSalvos([])
@@ -143,7 +200,6 @@ function App() {
     setCarregandoCarros(false)
   }
 
-  // SALVAR UM NOVO CARRO
   async function salvarCarro() {
     const nome = nomeCarro.trim()
 
@@ -161,20 +217,14 @@ function App() {
     setMensagemCarro('')
     setErroCarros('')
 
-    const configuracao = {
-      cor,
-      acabamento,
-      tamanhoAro,
-      perfilPneu,
-      rebaixamento
-    }
+    const configuracao = obterConfiguracaoAtual()
 
     const { data, error } = await supabase
       .from('saved_cars')
       .insert({
         user_id: session.user.id,
         car_name: nome,
-        model: 'Fiat Uno Mille Smart 2001',
+        model: veiculoSelecionado,
         configuration: configuracao
       })
       .select('id, car_name, model, configuration, created_at')
@@ -192,21 +242,36 @@ function App() {
     setSalvandoCarro(false)
   }
 
-  // CARREGAR A CONFIGURAÇÃO DE UM CARRO
   function carregarConfiguracao(carro) {
     const config = carro.configuration || {}
 
-    setCor(config.cor || CONFIGURACAO_INICIAL.cor)
-    setAcabamento(config.acabamento || CONFIGURACAO_INICIAL.acabamento)
-    setTamanhoAro(config.tamanhoAro ?? CONFIGURACAO_INICIAL.tamanhoAro)
-    setPerfilPneu(config.perfilPneu ?? CONFIGURACAO_INICIAL.perfilPneu)
-    setRebaixamento(config.rebaixamento ?? CONFIGURACAO_INICIAL.rebaixamento)
+    const modelo =
+      carro.model === 'saveiro' ||
+      carro.model?.toLowerCase().includes('saveiro')
+        ? 'saveiro'
+        : 'uno'
+
+    const novaConfiguracao = {
+      cor: config.cor || CONFIGURACAO_INICIAL.cor,
+      acabamento: config.acabamento || CONFIGURACAO_INICIAL.acabamento,
+      tamanhoAro: config.tamanhoAro ?? CONFIGURACAO_INICIAL.tamanhoAro,
+      perfilPneu: config.perfilPneu ?? CONFIGURACAO_INICIAL.perfilPneu,
+      rebaixamento: config.rebaixamento ?? CONFIGURACAO_INICIAL.rebaixamento
+    }
+
+    setVeiculoSelecionado(modelo)
+    setCor(novaConfiguracao.cor)
+    setAcabamento(novaConfiguracao.acabamento)
+    setTamanhoAro(novaConfiguracao.tamanhoAro)
+    setPerfilPneu(novaConfiguracao.perfilPneu)
+    setRebaixamento(novaConfiguracao.rebaixamento)
+
+    atualizarConfiguracaoVeiculo(modelo, novaConfiguracao)
 
     setMensagemCarro(`"${carro.car_name}" carregado na garagem.`)
     setPagina('garagem')
   }
 
-  // EXCLUIR UM CARRO SALVO
   async function excluirCarro(carro) {
     const confirmar = window.confirm(
       `Deseja realmente excluir "${carro.car_name}"?`
@@ -226,7 +291,10 @@ function App() {
       return
     }
 
-    setCarrosSalvos(lista => lista.filter(item => item.id !== carro.id))
+    setCarrosSalvos(lista =>
+      lista.filter(item => item.id !== carro.id)
+    )
+
     setMensagemCarro(`"${carro.car_name}" foi excluído.`)
   }
 
@@ -483,6 +551,23 @@ function App() {
           <aside className="sidebar">
             <h2>PERSONALIZAÇÃO</h2>
 
+            <p>ESCOLHA SEU VEÍCULO</p>
+
+            <div className="vehicle-selector">
+              {VEICULOS.map(veiculo => (
+                <button
+                  key={veiculo.id}
+                  className={
+                    veiculoSelecionado === veiculo.id ? 'active' : ''
+                  }
+                  onClick={() => trocarVeiculo(veiculo.id)}
+                >
+                  <strong>{veiculo.nome}</strong>
+                  <span>MODELO {veiculo.ano}</span>
+                </button>
+              ))}
+            </div>
+
             <p>PINTURA DO VEÍCULO</p>
 
             <div className="colors">
@@ -578,14 +663,17 @@ function App() {
               />
             </div>
 
-            <p>VEÍCULO</p>
+            <p>VEÍCULO SELECIONADO</p>
 
             <div className="vehicle-info">
-              <strong>FIAT UNO MILLE SMART</strong>
-              <span>MODELO 3D 2001</span>
+              <strong>
+                {VEICULOS.find(v => v.id === veiculoSelecionado)?.nome}
+              </strong>
+              <span>
+                MODELO {VEICULOS.find(v => v.id === veiculoSelecionado)?.ano}
+              </span>
             </div>
 
-            {/* SALVAR CARRO */}
             <div className="save-car-section">
               <p>SALVAR PERSONALIZAÇÃO</p>
 
@@ -613,7 +701,6 @@ function App() {
               )}
             </div>
 
-            {/* LISTA DE CARROS SALVOS */}
             <div className="saved-cars-section">
               <div className="saved-cars-heading">
                 <p>MINHA GARAGEM</p>
@@ -628,17 +715,25 @@ function App() {
                 <p className="saved-cars-error">{erroCarros}</p>
               )}
 
-              {!carregandoCarros && !erroCarros && carrosSalvos.length === 0 && (
-                <p className="saved-cars-empty">
-                  Você ainda não salvou nenhum carro.
-                </p>
-              )}
+              {!carregandoCarros &&
+                !erroCarros &&
+                carrosSalvos.length === 0 && (
+                  <p className="saved-cars-empty">
+                    Você ainda não salvou nenhum carro.
+                  </p>
+                )}
 
               {carrosSalvos.map(carro => (
                 <div className="saved-car-card" key={carro.id}>
                   <div className="saved-car-info">
                     <strong>{carro.car_name}</strong>
-                    <span>{carro.model}</span>
+                    <span>
+                      {carro.model === 'saveiro'
+                        ? 'Volkswagen Saveiro Robust'
+                        : carro.model?.includes('Uno')
+                          ? carro.model
+                          : 'Fiat Uno Mille Smart'}
+                    </span>
                   </div>
 
                   <div className="saved-car-actions">
@@ -676,6 +771,7 @@ function App() {
 
             <div className="car-view">
               <Car3D
+                modeloId={veiculoSelecionado}
                 color={cor}
                 acabamento={acabamento}
                 tamanhoAro={tamanhoAro}
@@ -686,7 +782,7 @@ function App() {
 
             <div className="bottom-info">
               <span>CAR TUNING SIMULATOR</span>
-              <span>BUILD 0.8</span>
+              <span>BUILD 0.9</span>
             </div>
           </section>
         </section>

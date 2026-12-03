@@ -12,192 +12,145 @@ import {
 import * as THREE from 'three'
 import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js'
 
+const MODELOS = {
+  uno: 'models/uno_mille_smart_2001_-_rigged_model.glb',
+  saveiro: 'models/2022_volkswagen_saveiro_1.6_robust.glb'
+}
+
 function identificarEixo(geometria) {
   geometria.computeBoundingBox()
+  const d = geometria.boundingBox.getSize(new THREE.Vector3())
 
-  const dimensoes = geometria.boundingBox.getSize(
-    new THREE.Vector3()
-  )
-
-  if (dimensoes.x <= dimensoes.y && dimensoes.x <= dimensoes.z) {
-    return 'x'
-  }
-
-  if (dimensoes.y <= dimensoes.x && dimensoes.y <= dimensoes.z) {
-    return 'y'
-  }
-
+  if (d.x <= d.y && d.x <= d.z) return 'x'
+  if (d.y <= d.x && d.y <= d.z) return 'y'
   return 'z'
 }
 
 function aumentarAro(obj, tamanhoAro) {
+  if (tamanhoAro === 1) return
+
   obj.geometry = obj.geometry.clone()
 
-  const geometria = obj.geometry
-  const posicoes = geometria.attributes.position
-  const eixo = identificarEixo(geometria)
+  const g = obj.geometry
+  const p = g.attributes.position
+  const eixo = identificarEixo(g)
 
-  geometria.computeBoundingBox()
+  g.computeBoundingBox()
+  const centro = g.boundingBox.getCenter(new THREE.Vector3())
 
-  const centro = geometria.boundingBox.getCenter(
-    new THREE.Vector3()
-  )
+  for (let i = 0; i < p.count; i++) {
+    let x = p.getX(i)
+    let y = p.getY(i)
+    let z = p.getZ(i)
 
-  for (let i = 0; i < posicoes.count; i++) {
-    let x = posicoes.getX(i)
-    let y = posicoes.getY(i)
-    let z = posicoes.getZ(i)
+    if (eixo !== 'x') x = centro.x + (x - centro.x) * tamanhoAro
+    if (eixo !== 'y') y = centro.y + (y - centro.y) * tamanhoAro
+    if (eixo !== 'z') z = centro.z + (z - centro.z) * tamanhoAro
 
-    if (eixo !== 'x') {
-      x = centro.x + (x - centro.x) * tamanhoAro
-    }
-
-    if (eixo !== 'y') {
-      y = centro.y + (y - centro.y) * tamanhoAro
-    }
-
-    if (eixo !== 'z') {
-      z = centro.z + (z - centro.z) * tamanhoAro
-    }
-
-    posicoes.setXYZ(i, x, y, z)
+    p.setXYZ(i, x, y, z)
   }
 
-  posicoes.needsUpdate = true
-  geometria.computeVertexNormals()
-  geometria.computeBoundingBox()
-  geometria.computeBoundingSphere()
+  p.needsUpdate = true
+  g.computeVertexNormals()
+  g.computeBoundingBox()
+  g.computeBoundingSphere()
 }
 
 function afinarPneu(obj, tamanhoAro, perfilPneu) {
+  if (tamanhoAro === 1 && perfilPneu === 1) return
+
   obj.geometry = obj.geometry.clone()
 
-  const geometria = obj.geometry
-  const posicoes = geometria.attributes.position
-  const eixo = identificarEixo(geometria)
+  const g = obj.geometry
+  const p = g.attributes.position
+  const eixo = identificarEixo(g)
 
-  geometria.computeBoundingBox()
+  g.computeBoundingBox()
+  const centro = g.boundingBox.getCenter(new THREE.Vector3())
 
-  const centro = geometria.boundingBox.getCenter(
-    new THREE.Vector3()
-  )
-
-  function calcularRaio(x, y, z) {
+  function raio(x, y, z) {
     if (eixo === 'x') {
-      return Math.sqrt(
-        (y - centro.y) ** 2 +
-        (z - centro.z) ** 2
-      )
+      return Math.hypot(y - centro.y, z - centro.z)
     }
 
     if (eixo === 'y') {
-      return Math.sqrt(
-        (x - centro.x) ** 2 +
-        (z - centro.z) ** 2
-      )
+      return Math.hypot(x - centro.x, z - centro.z)
     }
 
-    return Math.sqrt(
-      (x - centro.x) ** 2 +
-      (y - centro.y) ** 2
-    )
+    return Math.hypot(x - centro.x, y - centro.y)
   }
 
-  let raioMinimo = Infinity
-  let raioMaximo = 0
+  let minimo = Infinity
+  let maximo = 0
 
-  for (let i = 0; i < posicoes.count; i++) {
-    const raio = calcularRaio(
-      posicoes.getX(i),
-      posicoes.getY(i),
-      posicoes.getZ(i)
-    )
-
-    raioMinimo = Math.min(raioMinimo, raio)
-    raioMaximo = Math.max(raioMaximo, raio)
+  for (let i = 0; i < p.count; i++) {
+    const r = raio(p.getX(i), p.getY(i), p.getZ(i))
+    minimo = Math.min(minimo, r)
+    maximo = Math.max(maximo, r)
   }
 
-  const raioInterno = raioMinimo * tamanhoAro
-  const raioExterno = raioMaximo +
-    (perfilPneu - 1) * (raioMaximo - raioMinimo)
-
-  const intervalo = raioMaximo - raioMinimo
-
+  const intervalo = maximo - minimo
   if (intervalo <= 0) return
 
-  for (let i = 0; i < posicoes.count; i++) {
-    let x = posicoes.getX(i)
-    let y = posicoes.getY(i)
-    let z = posicoes.getZ(i)
+  const raioInterno = minimo * tamanhoAro
+  const raioExterno = maximo + (perfilPneu - 1) * intervalo
 
-    const raio = calcularRaio(x, y, z)
-    const proporcao = (raio - raioMinimo) / intervalo
+  for (let i = 0; i < p.count; i++) {
+    let x = p.getX(i)
+    let y = p.getY(i)
+    let z = p.getZ(i)
+
+    const r = raio(x, y, z)
+    const proporcao = (r - minimo) / intervalo
     const novoRaio =
       raioInterno + proporcao * (raioExterno - raioInterno)
 
-    const escala = raio === 0 ? 1 : novoRaio / raio
+    const escala = r === 0 ? 1 : novoRaio / r
 
-    if (eixo !== 'x') {
-      x = centro.x + (x - centro.x) * escala
-    }
+    if (eixo !== 'x') x = centro.x + (x - centro.x) * escala
+    if (eixo !== 'y') y = centro.y + (y - centro.y) * escala
+    if (eixo !== 'z') z = centro.z + (z - centro.z) * escala
 
-    if (eixo !== 'y') {
-      y = centro.y + (y - centro.y) * escala
-    }
-
-    if (eixo !== 'z') {
-      z = centro.z + (z - centro.z) * escala
-    }
-
-    posicoes.setXYZ(i, x, y, z)
+    p.setXYZ(i, x, y, z)
   }
 
-  posicoes.needsUpdate = true
-  geometria.computeVertexNormals()
-  geometria.computeBoundingBox()
-  geometria.computeBoundingSphere()
+  p.needsUpdate = true
+  g.computeVertexNormals()
+  g.computeBoundingBox()
+  g.computeBoundingSphere()
 }
-
-// Abaixa a carroceria sem mover as rodas.
 
 function rebaixarCarroceria(modelo, rebaixamento) {
   if (rebaixamento <= 0) return
 
   modelo.updateMatrixWorld(true)
 
-  modelo.traverse((obj) => {
+  modelo.traverse(obj => {
     if (!obj.isMesh || !obj.parent) return
 
     const nome = obj.name.toUpperCase()
 
-    // O estepe acompanha a carroceria.
     const ehEstepe =
       nome.includes('ESTEPE') ||
-      nome.includes('PNEU004')
+      nome.includes('PNEU004') ||
+      nome.includes('SPARE')
 
-    // Somente as quatro rodas que ficam no chão permanecem paradas.
-    const ehRodaNoChao =
+    const ehRoda =
       !ehEstepe &&
       (
         nome.includes('RODA') ||
-        nome.includes('PNEU')
+        nome.includes('PNEU') ||
+        nome.includes('WHEEL') ||
+        nome.includes('TIRE')
       )
 
-    if (ehRodaNoChao) return
+    if (ehRoda) return
 
-    const deslocamento = new THREE.Vector3(
-      0,
-      -rebaixamento,
-      0
-    )
-
+    const deslocamento = new THREE.Vector3(0, -rebaixamento, 0)
     const inversa = obj.parent.matrixWorld.clone().invert()
 
-    const origem = new THREE.Vector3(0, 0, 0)
-      .applyMatrix4(inversa)
-
-    const destino = deslocamento.clone()
-      .applyMatrix4(inversa)
+    const origem = new THREE.Vector3(0, 0, 0).applyMatrix4(inversa)
+    const destino = deslocamento.clone().applyMatrix4(inversa)
 
     obj.position.add(destino.sub(origem))
   })
@@ -205,73 +158,88 @@ function rebaixarCarroceria(modelo, rebaixamento) {
   modelo.updateMatrixWorld(true)
 }
 
+function ehMaterialDePintura(nome) {
+  const n = nome.toUpperCase()
 
-function Uno({
+  return (
+    n.includes('LATARIA') ||
+    n.includes('CARROCERIA') ||
+    n.includes('BODY') ||
+    n.includes('PAINT') ||
+    n.includes('PINTURA') ||
+    n.includes('EXTERIOR')
+  )
+}
+
+function Veiculo({
+  modeloId,
   color,
   acabamento,
   tamanhoAro,
   perfilPneu,
   rebaixamento
 }) {
-  const { scene } = useGLTF(
-      `${import.meta.env.BASE_URL}models/uno_mille_smart_2001_-_rigged_model.glb`
-  )
+  const caminho = `${import.meta.env.BASE_URL}${MODELOS[modeloId]}`
+  const { scene } = useGLTF(caminho)
 
   const carro = useMemo(() => {
     const modelo = clone(scene)
 
-    modelo.traverse((obj) => {
-      if (!obj.isMesh || !obj.material) return
+    modelo.traverse(obj => {
+      if (!obj.isMesh) return
 
-      const materiais = Array.isArray(obj.material)
-        ? obj.material
-        : [obj.material]
+      if (obj.material) {
+        const materiais = Array.isArray(obj.material)
+          ? obj.material
+          : [obj.material]
 
-      const novosMateriais = materiais.map((material) => {
-        const novo = material.clone()
+        const novos = materiais.map(material => {
+          const novo = material.clone()
 
-        if (novo.name.trim().toUpperCase() === 'LATARIA') {
-          novo.color.set(color)
+          if (ehMaterialDePintura(novo.name)) {
+            novo.color.set(color)
 
-          if (acabamento === 'fosco') {
-            novo.roughness = 0.9
-            novo.metalness = 0
-          } else if (acabamento === 'metalico') {
-            novo.roughness = 0.22
-            novo.metalness = 0.75
-          } else {
-            novo.roughness = 0.3
-            novo.metalness = 0.15
+            if (acabamento === 'fosco') {
+              novo.roughness = 0.9
+              novo.metalness = 0
+            } else if (acabamento === 'metalico') {
+              novo.roughness = 0.22
+              novo.metalness = 0.75
+            } else {
+              novo.roughness = 0.3
+              novo.metalness = 0.15
+            }
+
+            novo.needsUpdate = true
           }
 
-          novo.needsUpdate = true
-        }
+          return novo
+        })
 
-        return novo
-      })
-
-      obj.material = Array.isArray(obj.material)
-        ? novosMateriais
-        : novosMateriais[0]
+        obj.material = Array.isArray(obj.material) ? novos : novos[0]
+      }
 
       const nome = obj.name.toUpperCase()
 
       const ehAro =
-        nome.includes('RODA_') &&
-        nome.includes('CALOTAS') &&
-        !nome.includes('ESTEPE')
+        (
+          nome.includes('RODA') ||
+          nome.includes('RIM') ||
+          nome.includes('CALOTA')
+        ) &&
+        !nome.includes('PARAFUSO') &&
+        !nome.includes('BOLT')
 
       const ehPneu =
-        nome.includes('PNEU') &&
-        !nome.includes('PNEU004')
+        (
+          nome.includes('PNEU') ||
+          nome.includes('TIRE')
+        ) &&
+        !nome.includes('ESTEPE') &&
+        !nome.includes('SPARE')
 
-      if (ehAro) {
-        aumentarAro(obj, tamanhoAro)
-      }
-
-      if (ehPneu) {
-        afinarPneu(obj, tamanhoAro, perfilPneu)
-      }
+      if (ehAro) aumentarAro(obj, tamanhoAro)
+      if (ehPneu) afinarPneu(obj, tamanhoAro, perfilPneu)
     })
 
     rebaixarCarroceria(modelo, rebaixamento)
@@ -294,6 +262,7 @@ function Uno({
 }
 
 export default function Car3D({
+  modeloId = 'uno',
   color = '#d71920',
   acabamento = 'brilhante',
   tamanhoAro = 1,
@@ -316,21 +285,29 @@ export default function Car3D({
 
       <Suspense fallback={null}>
         <Bounds fit clip observe margin={1.3}>
-          <Uno
+          <Veiculo
+            modeloId={modeloId}
             color={color}
             acabamento={acabamento}
             tamanhoAro={tamanhoAro}
             perfilPneu={perfilPneu}
             rebaixamento={rebaixamento}
           />
-
-          <OrbitControls
-            makeDefault
-            enablePan={false}
-            maxPolarAngle={Math.PI / 2}
-          />
         </Bounds>
       </Suspense>
+
+      <OrbitControls
+        makeDefault
+        enablePan={false}
+        maxPolarAngle={Math.PI / 2}
+      />
     </Canvas>
   )
 }
+
+useGLTF.preload(
+  `${import.meta.env.BASE_URL}${MODELOS.uno}`
+)
+useGLTF.preload(
+  `${import.meta.env.BASE_URL}${MODELOS.saveiro}`
+)
