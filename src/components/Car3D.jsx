@@ -214,7 +214,7 @@ function Uno({
   rebaixamento
 }) {
   const { scene } = useGLTF(
-    '/models/uno_mille_smart_2001_-_rigged_model.glb'
+      `${import.meta.env.BASE_URL}models/uno_mille_smart_2001_-_rigged_model.glb`
   )
 
   const carro = useMemo(() => {
