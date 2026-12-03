@@ -4,8 +4,9 @@ name: Publicar Site
 on:
   push:
     branches:
-      - main
+      - principal
   workflow_dispatch:
+
 
 permissions:
   contents: read
