@@ -1100,3 +1100,38 @@ body {
   }
 }
 
+.vehicle-selector {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 8px;
+  margin-bottom: 18px;
+}
+
+.vehicle-selector button {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 12px;
+  text-align: left;
+  color: #ccc;
+  background: #171c23;
+  border: 1px solid #343b45;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: 0.2s;
+}
+
+.vehicle-selector button:hover {
+  border-color: #d71920;
+}
+
+.vehicle-selector button.active {
+  border-color: #d71920;
+  background: #292025;
+  color: white;
+}
+
+.vehicle-selector button span {
+  font-size: 11px;
+  color: #999;
+}
